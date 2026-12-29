@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cash Flow Tracker · ক্যাশ ফ্লো</title>
+<meta name="claude:search" content="A personal cash flow tracker in Bangla and English. Track money in and out across Cash, bKash and Nagad accounts, record each spending line with its own category, account and amount, add custom categories, record transfers between accounts, keep a lent and borrowed ledger, set a monthly budget, lock with a PIN, and back up or restore data as text. Works in light or dark mode.">
+<style>
+:root{--bg:#0c1222;--surface:#151d36;--text:#e8ecf7;--muted:#8d99b8;--accent:#34d399;--accent-soft:#17332a;--in:#34d399;--out:#f87171;--border:#26305a;--bar:#1d2747;color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:0 0 12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.stat small{color:var(--muted);display:block}
+.stat strong{font-size:22px}
+.in{color:var(--in)}.out{color:var(--out)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:20px;padding:7px 14px;cursor:pointer;font:inherit}
+.tab.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+form .full{grid-column:1/-1}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select,button,textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--border);padding:9px 10px;background:var(--bg);min-width:0}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+button{background:var(--surface);color:var(--text);border:1px solid var(--border);cursor:pointer;padding:10px 14px}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--border)}
+button.danger{background:transparent;color:var(--out);border:1px solid var(--border)}
+button.small{padding:6px 10px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:none}
+.muted{color:var(--muted);font-size:13px}
+.amt{font-weight:600;white-space:nowrap}
+.day{margin-top:10px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bar{height:8px;background:var(--bar);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar>div{height:100%;background:var(--accent)}
+.cat{margin-bottom:10px}
+.catline{display:flex;justify-content:space-between;font-size:14px}
+.empty{color:var(--muted);text-align:center;padding:16px 0}
+.acc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.acc:last-child{border-bottom:none}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inline input{flex:1;min-width:110px}
+.split-row{margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px}
+.split-row .inline select{min-width:120px}
+.lockbox{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.lockbox .card{width:min(360px,100%);display:grid;gap:12px}
+@media (max-width:560px){form{grid-template-columns:1fr}}
+html{-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px}
+button,.tab,input,select{min-height:44px}
+select{max-width:100%}
+.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;white-space:nowrap}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat strong{font-size:19px;word-break:break-word}
+.row{flex-wrap:wrap}
+.row>div:first-child{min-width:0;flex:1 1 160px;word-break:break-word}
+@media (max-width:560px){
+  main{padding:12px 12px 40px}
+  h1{font-size:19px}
+  header{margin-bottom:8px}
+  .split-row .inline{flex-wrap:wrap}
+  .split-row .inline select,.split-row .inline .split-amt{flex:1 1 100%;width:100%!important}
+  .split-row .inline button{flex:0 0 auto}
+  .newcat-box input{flex:1 1 100%}
+  #budgetForm,#accForm,#pinForm,#pinOffForm{grid-template-columns:1fr!important}
+  .inline input{min-width:0}
+  .lockbox .card{width:100%}
+}
+</style>
+<style>#langEn,#langBn,#langEn2,#langBn2{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  section.card:has(#pinForm),section.card:has(#pinOffForm){display:none!important}
+  #lockNow{display:none!important}
+  body{font-family:"DM Sans","Noto Sans Bengali",system-ui,sans-serif}
+</style>
+<script>
+(function(){
+  document.documentElement.dataset.theme='dark';
+  document.documentElement.dataset.font='aesthetic';
+  localStorage.removeItem('app-pin');
+  localStorage.removeItem('app-appearance');
+})();
+</script>
+</head>
+<body><a href="index.html" aria-label="Back" title="Back" style="position:fixed;top:10px;left:10px;z-index:9999;width:38px;height:38px;border-radius:50%;background:rgba(15,21,40,.82);border:1px solid #2a3760;display:flex;align-items:center;justify-content:center;color:#e8ecf7;text-decoration:none;backdrop-filter:blur(6px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<main>
+  <header>
+    <h1 data-i18n="appTitle">Cash Flow</h1>
+    <div class="inline">
+      <button class="ghost small" id="langEn" type="button">EN</button>
+      <button class="ghost small" id="langBn" type="button">বাংলা</button>
+      <button class="ghost small" id="lockNow" type="button" data-i18n="lockNow">Lock</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab on" data-tab="overview" data-i18n="tabOverview">Overview</button>
+    <button class="tab" data-tab="add" data-i18n="tabAdd">Add</button>
+    <button class="tab" data-tab="debts" data-i18n="tabDebts">Debts</button>
+    <button class="tab" data-tab="settings" data-i18n="tabSettings">Settings</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="panel" id="tab-overview">
+    <div class="grid">
+      <div class="card stat"><small data-i18n="totalBal">Total balance</small><strong id="balance">৳ 0</strong></div>
+      <div class="card stat"><small data-i18n="monthIn">Money in (month)</small><strong class="in" id="monthIn">৳ 0</strong></div>
+      <div class="card stat"><small data-i18n="monthOut">Money out (month)</small><strong class="out" id="monthOut">৳ 0</strong></div>
+      <div class="card stat"><small data-i18n="monthNet">Net this month</small><strong id="monthNet">৳ 0</strong></div>
+    </div>
+    <section class="card">
+      <h2 data-i18n="accounts">Accounts</h2>
+      <div id="accountList"></div>
+    </section>
+    <section class="card">
+      <div class="inline" style="justify-content:space-between;margin-bottom:12px"><h2 id="lastMonthTitle" style="margin:0">Last month</h2><div class="inline"><label class="inline" style="flex-direction:row;font-size:14px;color:var(--text);margin:0"><input type="checkbox" id="showPrev" style="min-height:auto;width:18px;height:18px"><span data-i18n="showPrev">Show previous month</span></label><select id="monthPick"></select></div></div>
+      <div id="lastMonth"></div>
+    </section>
+    <section class="card">
+      <h2 data-i18n="byCat">This month's spending by category</h2>
+      <div id="budgetBox"></div>
+      <div id="categories"></div>
+    </section>
+    <section class="card">
+      <h2 data-i18n="recent">Recent transactions</h2>
+      <div id="history"></div>
+    </section>
+  </section>
+
+  <!-- ADD -->
+  <section class="panel" id="tab-add" hidden>
+    <section class="card">
+      <h2 data-i18n="tabAdd">Add</h2>
+      <form id="txForm">
+        <label class="full"><span data-i18n="type">Type</span>
+          <select id="txType"></select>
+        </label>
+
+        <label id="amountWrap"><span data-i18n="amount">Amount</span>
+          <input id="amount" type="number" step="0.01" min="0" placeholder="0.00">
+        </label>
+        <label><span data-i18n="date">Date</span>
+          <input id="date" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" required>
+        </label>
+
+        <div id="catWrap" class="full">
+          <label><span data-i18n="category">Category</span>
+            <select id="category"></select>
+          </label>
+          <div class="inline" id="newCatRow" style="margin-top:6px" hidden>
+            <input id="newCat" type="text" maxlength="30" data-i18n-ph="newCatPh" placeholder="">
+            <button type="button" class="ghost small" id="addCatBtn" data-i18n="addCat">+ Add</button>
+          </div>
+        </div>
+
+        <label id="accWrap"><span id="accLabel" data-i18n="account">Account</span>
+          <select id="account"></select>
+        </label>
+        <label id="toWrap" hidden><span data-i18n="toAcc">To account</span>
+          <select id="toAccount"></select>
+        </label>
+
+        <div id="splitWrap" class="full" hidden>
+          <span class="muted" data-i18n="payFrom">Spending lines</span>
+          <div id="splitRows" style="margin-top:6px"></div>
+          <div class="inline" style="justify-content:space-between;margin-top:6px">
+            <button type="button" class="ghost small" id="addSplitBtn" data-i18n="addSplit">+ Another line</button>
+            <span class="muted"><span data-i18n="total">Total</span>: <strong id="splitTotal">৳ 0</strong></span>
+          </div>
+        </div>
+
+        <label class="full"><span data-i18n="note">Note</span>
+          <input id="note" type="text" maxlength="120" data-i18n-ph="notePh" placeholder="">
+        </label>
+        <div class="full"><button type="submit" data-i18n="add">Add</button></div>
+      </form>
+    </section>
+  </section>
+
+  <!-- DEBTS -->
+  <section class="panel" id="tab-debts" hidden>
+    <div class="grid">
+      <div class="card stat"><small data-i18n="owedToMe">Owed to me</small><strong class="in" id="owedToMe">৳ 0</strong></div>
+      <div class="card stat"><small data-i18n="iOwe">I owe</small><strong class="out" id="iOwe">৳ 0</strong></div>
+    </div>
+    <section class="card">
+      <h2 data-i18n="debtsTitle">Lent & borrowed</h2>
+      <form id="debtForm">
+        <label><span data-i18n="debtKind">Kind</span>
+          <select id="debtKind">
+            <option value="lent" data-i18n="lent">I lent</option>
+            <option value="borrowed" data-i18n="borrowed">I borrowed</option>
+          </select>
+        </label>
+        <label><span data-i18n="debtAmt">Amount</span>
+          <input id="debtAmount" type="number" step="0.01" min="0" required>
+        </label>
+        <label class="full"><span data-i18n="person">Person</span>
+          <input id="debtName" type="text" maxlength="60" required>
+        </label>
+        <div class="full"><button type="submit" data-i18n="addDebt">Add</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <div id="debtList"></div>
+    </section>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel" id="tab-settings" hidden>
+    <section class="card">
+      <h2 data-i18n="langTitle">Language</h2>
+      <div class="inline">
+        <button class="ghost" id="langEn2" type="button">English</button>
+        <button class="ghost" id="langBn2" type="button">বাংলা</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2 data-i18n="budgetTitle">Monthly spending budget</h2>
+      <form id="budgetForm" style="grid-template-columns:1fr auto">
+        <input id="budget" type="number" step="0.01" min="0" data-i18n-ph="budgetPh" placeholder="">
+        <button type="submit" class="ghost" data-i18n="save">Save</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2 data-i18n="accountsSettings">Accounts</h2>
+      <div id="accSettings"></div>
+      <form id="accForm" style="margin-top:12px;grid-template-columns:1fr auto">
+        <input id="newAccName" type="text" maxlength="30" data-i18n-ph="accNamePh" placeholder="">
+        <button type="submit" class="ghost" data-i18n="addAccount">Add account</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2 data-i18n="pinTitle">PIN lock</h2>
+      <p class="muted" data-i18n="pinNote">Local lock on this browser. It is not a replacement for device security.</p>
+      <form id="pinForm" style="grid-template-columns:1fr auto">
+        <input id="pinNew" type="password" inputmode="numeric" maxlength="6" data-i18n-ph="pinNew" placeholder="">
+        <button type="submit" class="ghost" data-i18n="setPin">Set PIN</button>
+      </form>
+      <form id="pinOffForm" style="margin-top:10px;grid-template-columns:1fr auto">
+        <input id="pinCur" type="password" inputmode="numeric" maxlength="6" data-i18n-ph="pinCur" placeholder="">
+        <button type="submit" class="danger" data-i18n="pinOff">Remove PIN</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2 data-i18n="remTitle">Reminder</h2>
+      <p class="muted" data-i18n="remDesc">Get a daily reminder to record today's money.</p>
+      <div class="inline">
+        <button class="ghost" id="remToggle" type="button"></button>
+      </div>
+      <label style="margin-top:12px"><span data-i18n="remTime">Remind me at</span>
+        <input type="time" id="remTime" value="21:00">
+      </label>
+      <p class="muted" id="remMsg"></p>
+    </section>
+    <section class="card">
+      <h2 data-i18n="bkTitle">Backup</h2>
+      <p class="muted" data-i18n="bkNote">Save a copy of all your accounts and transactions, or restore one.</p>
+      <div class="inline">
+        <button class="ghost" id="bkDownload" type="button" data-i18n="bkDownload">Download backup</button>
+        <button class="ghost" id="bkRestore" type="button" data-i18n="bkRestore">Restore from file</button>
+        <button class="danger" id="eraseBtn" type="button" data-i18n="eraseAll">Erase all data</button>
+      </div>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <textarea id="backupText" spellcheck="false" hidden style="margin-top:10px"></textarea>
+      <p class="muted" id="backupMsg"></p>
+    </section>
+  </section>
+
+  <!-- LOCK -->
+  <div class="lockbox" id="lock" hidden>
+    <div class="card">
+      <h2 data-i18n="lockedTitle">Locked</h2>
+      <form id="unlockForm" style="grid-template-columns:1fr">
+        <input id="unlockPin" type="password" inputmode="numeric" maxlength="6" data-i18n-ph="pinEnter" placeholder="">
+        <button type="submit" data-i18n="unlock">Unlock</button>
+      </form>
+      <p class="muted" id="lockMsg"></p>
+    </div>
+  </div>
+</main>
+
+<script>
+const KEY = "cashflow-v3", OLD_TX = "cashflow-v2", OLD_SET = "cashflow-settings-v2";
+const LANG_KEY = "app-lang", PIN_KEY = "cashflow-pin-hash";
+const CATS_OUT = {Food:["খাবার","Food"],Transport:["যাতায়াত","Transport"],Bills:["বিল","Bills"],Rent:["বাসা ভাড়া","Rent"],Shopping:["শপিং","Shopping"],Study:["পড়াশোনা","Study"],Health:["স্বাস্থ্য","Health"],Entertainment:["বিনোদন","Entertainment"],Other:["অন্যান্য","Other"]};
+const CATS_IN = {Salary:["বেতন","Salary"],Business:["ব্যবসা","Business"],Gift:["উপহার","Gift"],OtherIn:["অন্যান্য আয়","Other income"]};
+const NEW = "__new__";
+
+const L = {
+  en: {
+    appTitle:"Cash Flow", tabOverview:"Overview", tabAdd:"Add", tabDebts:"Debts", tabSettings:"Settings",
+    totalBal:"Total balance", monthIn:"Money in (month)", monthOut:"Money out (month)", monthNet:"Net this month",
+    accounts:"Accounts", byCat:"This month's spending by category", leftBudget:"Left of budget", overBudget:"Over budget by",
+    budgetOf:"Budget", noSpend:"No spending this month yet.", noLastMonth:"No records for last month.", showPrev:"Show previous month", topCats:"Top categories", dlBackup:"Download backup file", dlCsv:"Download CSV (Excel)", dlDone:"Save request sent.", dlFail:"Could not save the file.", dlUnavailable:"Download is not available here. Use Copy instead.", restoreFile:"Or choose a backup file", recent:"Recent transactions", noTx:"Nothing logged yet.",
+    type:"Type", typeOut:"Money out", typeIn:"Money in", typeTr:"Transfer", amount:"Amount", date:"Date",
+    category:"Category", account:"Account", fromAcc:"From account", toAcc:"To account", note:"Note", notePh:"What was it for?", add:"Add",
+    newCatPh:"New category name", addCat:"+ Add", newCatOpt:"+ New category", catExists:"This category already exists.",
+    catNewFirst:"Enter the new category name and press Add first.",
+    payFrom:"Spending lines (category, account, amount)", addSplit:"+ Another line", total:"Total",
+    errAmount:"Enter an amount greater than zero.", errSame:"Choose two different accounts.", confirmDel:"Delete this entry?",
+    debtsTitle:"Lent & borrowed", owedToMe:"Owed to me", iOwe:"I owe", debtKind:"Kind", lent:"I lent", borrowed:"I borrowed",
+    debtAmt:"Amount", person:"Person", addDebt:"Add", remaining:"Remaining", pay:"Add payment", payAmt:"Payment",
+    settle:"Mark settled", deleteBtn:"Delete", noDebts:"No debts recorded.", debtErr:"Enter a name and an amount.",
+    confirmDebtDel:"Delete this record?", settled:"Settled",
+    langTitle:"Language", budgetTitle:"Monthly spending budget", budgetPh:"Monthly budget (optional)", save:"Save",
+    accountsSettings:"Accounts & opening balances", accNamePh:"New account name", addAccount:"Add account",
+    accExists:"This account name already exists.", accInUse:"This account has transactions. Delete or move them first.", accLast:"At least one account must remain.", accConfirmDel:"Delete this account?", openingBal:"Opening balance",
+    pinTitle:"PIN lock", pinNote:"Local lock on this browser. It is not a replacement for device security.",
+    pinNew:"New PIN (4–6 digits)", pinCur:"Current PIN", setPin:"Set PIN", pinOff:"Remove PIN", lockNow:"Lock",
+    pinInvalid:"Enter 4 to 6 digits.", pinWrong:"Wrong PIN.", pinSaved:"PIN saved.", pinRemoved:"PIN removed.",
+    lockedTitle:"Locked", pinEnter:"Enter PIN", unlock:"Unlock",
+    backupTitle:"Backup & restore", backupNote:"Copy the text below and keep it safe. To restore, paste a backup here and press Restore.",
+    copy:"Copy", restore:"Restore", eraseAll:"Erase all data", copied:"Copied.", restoreOk:"Restored.",
+    restoreFail:"This backup could not be read.", restoreConfirm:"Replace all current data with this backup?",
+    eraseConfirm:"All data will be erased. Make a backup first.", erase:"Erase"
+  },
+  bn: {
+    appTitle:"ক্যাশ ফ্লো", tabOverview:"সারসংক্ষেপ", tabAdd:"যোগ করো", tabDebts:"ধার-দেনা", tabSettings:"সেটিংস",
+    totalBal:"মোট ব্যালেন্স", monthIn:"এই মাসে আয়", monthOut:"এই মাসে খরচ", monthNet:"এই মাসের নিট",
+    accounts:"অ্যাকাউন্ট", byCat:"এই মাসের খরচ ক্যাটাগরি অনুযায়ী", leftBudget:"বাজেটের বাকি", overBudget:"বাজেট অতিক্রম",
+    budgetOf:"বাজেট", noSpend:"এই মাসে এখনো কোনো খরচ নেই।", noLastMonth:"গত মাসে কোনো হিসাব নেই।", showPrev:"আগের মাস দেখাও", topCats:"সবচেয়ে বেশি খরচ", dlBackup:"ব্যাকআপ ফাইল ডাউনলোড", dlCsv:"CSV ডাউনলোড (Excel)", dlDone:"ফাইল সেভ করার অনুরোধ পাঠানো হয়েছে।", dlFail:"ফাইল সেভ করা যায়নি।", dlUnavailable:"এখানে ডাউনলোড সুবিধা নেই। Copy বোতাম ব্যবহার করো।", restoreFile:"অথবা ব্যাকআপ ফাইল বেছে নাও", recent:"সাম্প্রতিক লেনদেন", noTx:"এখনো কিছু যোগ করা হয়নি।",
+    type:"ধরন", typeOut:"খরচ", typeIn:"আয়", typeTr:"ট্রান্সফার", amount:"পরিমাণ (৳)", date:"তারিখ",
+    category:"ক্যাটাগরি", account:"অ্যাকাউন্ট", fromAcc:"কোন অ্যাকাউন্ট থেকে", toAcc:"কোন অ্যাকাউন্টে", note:"বিবরণ", notePh:"কিসের জন্য?", add:"যোগ করো",
+    newCatPh:"নতুন ক্যাটাগরির নাম", addCat:"+ যোগ", newCatOpt:"＋ নতুন ক্যাটাগরি", catExists:"এই ক্যাটাগরি আগে থেকেই আছে।",
+    catNewFirst:"নতুন ক্যাটাগরির নাম লিখে আগে + যোগ চাপো।",
+    payFrom:"খরচের লাইন (ক্যাটাগরি, অ্যাকাউন্ট, পরিমাণ)", addSplit:"+ আরেকটি লাইন", total:"মোট",
+    errAmount:"শূন্যের বেশি পরিমাণ দাও।", errSame:"দুটি আলাদা অ্যাকাউন্ট বেছে নাও।", confirmDel:"এই লেনদেন মুছবে?",
+    debtsTitle:"ধার দিয়েছি / নিয়েছি", owedToMe:"আমার পাওনা", iOwe:"আমার দেনা", debtKind:"ধরন", lent:"ধার দিয়েছি",
+    borrowed:"ধার নিয়েছি", debtAmt:"পরিমাণ", person:"ব্যক্তির নাম", addDebt:"যোগ করো", remaining:"বাকি", pay:"পরিশোধ যোগ",
+    payAmt:"পরিশোধ", settle:"সম্পূর্ণ পরিশোধ", deleteBtn:"মুছুন", noDebts:"কোনো ধার-দেনার হিসাব নেই।",
+    debtErr:"নাম ও সঠিক পরিমাণ দাও।", confirmDebtDel:"এই হিসাব মুছবে?", settled:"পরিশোধিত",
+    langTitle:"ভাষা", budgetTitle:"মাসিক খরচের বাজেট", budgetPh:"মাসিক বাজেট (ঐচ্ছিক)", save:"সংরক্ষণ",
+    accountsSettings:"অ্যাকাউন্ট ও শুরুর ব্যালেন্স", accNamePh:"নতুন অ্যাকাউন্টের নাম", addAccount:"অ্যাকাউন্ট যোগ করো",
+    accExists:"এই নামে অ্যাকাউন্ট আগে থেকেই আছে।", accInUse:"এই অ্যাকাউন্টে লেনদেন আছে। আগে সেগুলো মোছো বা সরাও।", accLast:"অন্তত একটি অ্যাকাউন্ট থাকতে হবে।", accConfirmDel:"এই অ্যাকাউন্ট মুছবে?", openingBal:"শুরুর ব্যালেন্স",
+    pinTitle:"PIN লক", pinNote:"এই ব্রাউজারে স্থানীয় লক। এটি ডিভাইসের নিরাপত্তার বিকল্প নয়।",
+    pinNew:"নতুন PIN (৪–৬ সংখ্যা)", pinCur:"বর্তমান PIN", setPin:"PIN সেট করো", pinOff:"PIN বন্ধ করো", lockNow:"লক",
+    pinInvalid:"৪ থেকে ৬ সংখ্যার PIN দাও।", pinWrong:"ভুল PIN।", pinSaved:"PIN সংরক্ষিত হয়েছে।", pinRemoved:"PIN বন্ধ হয়েছে।",
+    lockedTitle:"অ্যাপ লক করা আছে", pinEnter:"PIN দাও", unlock:"আনলক",
+    backupTitle:"ব্যাকআপ ও রিস্টোর", backupNote:"নিচের টেক্সট কপি করে নিরাপদ জায়গায় রাখো। রিস্টোর করতে ব্যাকআপ এখানে পেস্ট করে Restore চাপো।",
+    copy:"কপি", restore:"রিস্টোর", eraseAll:"সব ডেটা মোছো", copied:"কপি হয়েছে।", restoreOk:"রিস্টোর সম্পন্ন হয়েছে।",
+    restoreFail:"এই ব্যাকআপ পড়া যায়নি।", restoreConfirm:"বর্তমান সব ডেটা এই ব্যাকআপ দিয়ে বদলে যাবে?",
+    eraseConfirm:"সব ডেটা মুছে যাবে। আগে ব্যাকআপ নিয়ে নাও।", erase:"মুছে ফেলো"
+  }
+};
+
+let lang = localStorage.getItem(LANG_KEY) || "bn";
+Object.assign(L.en, {remTitle:"Reminder", remDesc:"Get a daily reminder to record today's money.", remOn:"Turn on reminder", remOff:"Turn off reminder", remTime:"Remind me at", remAndroidOnly:"Reminders work in the Android app.", remNotifTitle:"Record today's money", remNotifBody:"Add today's income and expenses.", remSaved:"Reminder saved.", bkTitle:"Backup", bkNote:"Save a copy of all your accounts and transactions, or restore one.", bkDownload:"Download backup", bkRestore:"Restore from file", bkCopyHint:"Copy the text in the box and keep it safe.", bkSaved:"Backup saved to Downloads: ", bkRestored:"Backup restored.", bkNotBackup:"That file is not a Cash Flow backup.", eraseSure:"Tap again to erase everything", dateInvalid:"Enter the date as dd/mm/yyyy"});
+Object.assign(L.bn, {remTitle:"রিমাইন্ডার", remDesc:"প্রতিদিন আয়-ব্যয় লিখে রাখার জন্য একটি রিমাইন্ডার পান।", remOn:"রিমাইন্ডার চালু করুন", remOff:"রিমাইন্ডার বন্ধ করুন", remTime:"এই সময়ে মনে করিয়ে দিন", remAndroidOnly:"রিমাইন্ডার শুধু Android অ্যাপে কাজ করে।", remNotifTitle:"আজকের হিসাব লিখুন", remNotifBody:"আজকের আয় ও ব্যয় যোগ করুন।", remSaved:"রিমাইন্ডার সেট হয়েছে।", bkTitle:"ব্যাকআপ", bkNote:"সব অ্যাকাউন্ট ও লেনদেনের একটি কপি সেভ করুন, অথবা একটি ফিরিয়ে আনুন।", bkDownload:"ব্যাকআপ ডাউনলোড", bkRestore:"ফাইল থেকে ফিরিয়ে আনুন", bkCopyHint:"বাক্সের লেখাটি কপি করে নিরাপদে রাখুন।", bkSaved:"ব্যাকআপ Downloads-এ সেভ হয়েছে: ", bkRestored:"ব্যাকআপ ফিরিয়ে আনা হয়েছে।", bkNotBackup:"এটি Cash Flow-এর ব্যাকআপ ফাইল নয়।", eraseSure:"আবার চাপুন, সব মুছে যাবে", dateInvalid:"তারিখ dd/mm/yyyy আকারে লিখুন"});
+const t = k => (L[lang] && L[lang][k]) || L.en[k] || k;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n || 0).toLocaleString(lang === "bn" ? "bn-BD" : "en-BD", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const money = n => "৳ " + fmt(n);
+const catName = k => { const c = CATS_OUT[k] || CATS_IN[k]; return c ? c[lang === "bn" ? 0 : 1] : k; };
+const catList = kind => kind === "in" ? [...Object.keys(CATS_IN), ...S.cats.in] : [...Object.keys(CATS_OUT), ...S.cats.out];
+const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const dmy = s => { const p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; };
+const my = s => { const p = String(s).split("-"); return p.length === 2 ? p[1] + "/" + p[0] : s; };
+const isoFromDMY = s => { const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) return null; const d = +m[1], mo = +m[2], y = +m[3]; const x = new Date(y, mo - 1, d); if (x.getFullYear() !== y || x.getMonth() !== mo - 1 || x.getDate() !== d) return null; return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0"); };
+const sum = arr => arr.reduce((s, x) => s + x.amount, 0);
+const round2 = n => Math.round(n * 100) / 100;
+
+let S = { accounts: [], tx: [], debts: [], budget: 0, cats: {in: [], out: []} };
+const defaultAccounts = () => [
+  {id:"cash",name:"Cash",opening:0},{id:"bkash",name:"bKash",opening:0},{id:"nagad",name:"Nagad",opening:0}
+];
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      S = Object.assign({accounts:[],tx:[],debts:[],budget:0,cats:{in:[],out:[]}}, JSON.parse(raw));
+    } else {
+      // Migrate from the earlier version
+      S.accounts = defaultAccounts();
+      const old = JSON.parse(localStorage.getItem(OLD_TX) || "[]");
+      S.tx = old.map(e => ({id:e.id, type:e.type||"out", amount:e.amount, date:e.date, category:e.category, note:e.note||"", account:"cash"}));
+      const os = JSON.parse(localStorage.getItem(OLD_SET) || "{}");
+      S.accounts[0].opening = parseFloat(os.opening) || 0;
+      S.budget = parseFloat(os.budget) || 0;
+    }
+  } catch (e) { S = {accounts: defaultAccounts(), tx: [], debts: [], budget: 0, cats: {in: [], out: []}}; }
+  if (!S.accounts || !S.accounts.length) S.accounts = defaultAccounts();
+  S.cats = S.cats || {in: [], out: []};
+  S.cats.in = S.cats.in || []; S.cats.out = S.cats.out || [];
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+function accBalance(id) {
+  const a = S.accounts.find(x => x.id === id);
+  let b = a ? (parseFloat(a.opening) || 0) : 0;
+  S.tx.forEach(x => {
+    if (x.type === "in" && x.account === id) b += x.amount;
+    if (x.type === "out" && x.account === id) b -= x.amount;
+    if (x.type === "transfer") {
+      if (x.account === id) b -= x.amount;
+      if (x.to === id) b += x.amount;
+    }
+  });
+  return b;
+}
+const accName = id => (S.accounts.find(a => a.id === id) || {name: id}).name;
+const accOptions = () => S.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+const outCatOptions = () => catList("out").map(c => `<option value="${esc(c)}">${esc(catName(c))}</option>`).join("") + `<option value="${NEW}">${t("newCatOpt")}</option>`;
+
+// ---------- Rendering ----------
+function renderOverview() {
+  renderLastMonth();
+  const month = todayStr().slice(0, 7);
+  const mIn = sum(S.tx.filter(x => x.type === "in" && x.date.startsWith(month)));
+  const mOutList = S.tx.filter(x => x.type === "out" && x.date.startsWith(month));
+  const mOut = sum(mOutList);
+  const total = S.accounts.reduce((s, a) => s + accBalance(a.id), 0);
+  document.getElementById("balance").textContent = money(total);
+  document.getElementById("monthIn").textContent = money(mIn);
+  document.getElementById("monthOut").textContent = money(mOut);
+  const net = mIn - mOut;
+  const netEl = document.getElementById("monthNet");
+  netEl.textContent = (net < 0 ? "-" : "") + money(Math.abs(net));
+  netEl.className = net < 0 ? "out" : "in";
+
+  document.getElementById("accountList").innerHTML = S.accounts.map(a =>
+    `<div class="acc"><span>${esc(a.name)}</span><strong class="${accBalance(a.id) < 0 ? "out" : ""}">${money(accBalance(a.id))}</strong></div>`).join("");
+
+  const budgetBox = document.getElementById("budgetBox");
+  budgetBox.innerHTML = S.budget > 0 ? (() => {
+    const left = S.budget - mOut;
+    const pct = Math.min(100, mOut / S.budget * 100);
+    return `<div class="cat"><div class="catline"><span>${left < 0 ? t("overBudget") : t("leftBudget")}</span><span class="${left < 0 ? "out" : "in"}">${money(Math.abs(left))}</span></div><div class="muted">${t("budgetOf")}: ${money(S.budget)}</div><div class="bar"><div style="width:${pct}%;${left < 0 ? "background:var(--out)" : ""}"></div></div></div>`;
+  })() : "";
+
+  const cats = document.getElementById("categories");
+  if (!mOutList.length) cats.innerHTML = `<div class="empty">${t("noSpend")}</div>`;
+  else {
+    const by = {};
+    mOutList.forEach(x => by[x.category] = (by[x.category] || 0) + x.amount);
+    cats.innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, v]) => {
+      const pct = mOut ? v / mOut * 100 : 0;
+      return `<div class="cat"><div class="catline"><span>${esc(catName(c))}</span><span>${money(v)} <span class="muted">(${pct.toFixed(0)}%)</span></span></div><div class="bar"><div style="width:${pct}%"></div></div></div>`;
+    }).join("");
+  }
+
+  const hist = document.getElementById("history");
+  if (!S.tx.length) { hist.innerHTML = `<div class="empty">${t("noTx")}</div>`; return; }
+  const dates = [...new Set(S.tx.map(x => x.date))].sort().reverse().slice(0, 14);
+  hist.innerHTML = dates.map(d => {
+    const list = S.tx.filter(x => x.date === d).sort((a, b) => b.id - a.id);
+    return `<div class="day"><span>${esc(dmy(d))}${d === todayStr() ? (lang === "bn" ? " (আজ)" : " (today)") : ""}</span></div>` +
+      list.map(x => {
+        let title, sub, amtTxt, cls;
+        if (x.type === "transfer") {
+          title = `${esc(accName(x.account))} → ${esc(accName(x.to))}`;
+          sub = t("typeTr") + (x.note ? " · " + esc(x.note) : "");
+          amtTxt = money(x.amount); cls = "";
+        } else {
+          title = esc(x.note || catName(x.category));
+          sub = `${x.type === "in" ? t("typeIn") : t("typeOut")} · ${esc(catName(x.category))} · ${esc(accName(x.account))}`;
+          amtTxt = (x.type === "in" ? "+" : "-") + money(x.amount);
+          cls = x.type === "in" ? "in" : "out";
+        }
+        return `<div class="row"><div><div>${title}</div><div class="muted">${sub}</div></div><div class="inline"><span class="amt ${cls}">${amtTxt}</span><button class="danger small" data-del-tx="${x.id}" aria-label="${t("deleteBtn")}">✕</button></div></div>`;
+      }).join("");
+  }).join("");
+}
+
+function prevMonthStr() {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+function monthOptions() {
+  const set = new Set(S.tx.map(x => x.date.slice(0, 7)));
+  set.add(prevMonthStr());
+  return [...set].sort().reverse();
+}
+function renderLastMonth() {
+  const sel = document.getElementById("monthPick");
+  const showPrev = document.getElementById("showPrev").checked;
+  sel.hidden = !showPrev;
+  const months = monthOptions();
+  const keep = sel.value;
+  sel.innerHTML = months.map(m => `<option value="${m}">${my(m)}</option>`).join("");
+  sel.value = months.includes(keep) ? keep : prevMonthStr();
+  const pm = showPrev ? sel.value : todayStr().slice(0, 7);
+  const ins = sum(S.tx.filter(x => x.type === "in" && x.date.startsWith(pm)));
+  const outs = S.tx.filter(x => x.type === "out" && x.date.startsWith(pm));
+  const out = sum(outs);
+  const net = ins - out;
+  const by = {};
+  outs.forEach(x => by[x.category] = (by[x.category] || 0) + x.amount);
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  const count = S.tx.filter(x => x.date.startsWith(pm)).length;
+  document.getElementById("lastMonthTitle").textContent = lang === "bn"
+    ? (showPrev ? "মাসের সারসংক্ষেপ" : "এই মাসের সারসংক্ষেপ")
+    : (showPrev ? "Monthly summary" : "This month's summary");
+  document.getElementById("lastMonth").innerHTML = (!ins && !out)
+    ? `<div class="empty">${t("noLastMonth")}</div>`
+    : `<div class="row"><span>${t("monthIn")}</span><strong class="in">${money(ins)}</strong></div>
+       <div class="row"><span>${t("monthOut")}</span><strong class="out">${money(out)}</strong></div>
+       <div class="row"><span>${t("monthNet")}</span><strong class="${net < 0 ? "out" : "in"}">${net < 0 ? "-" : ""}${money(Math.abs(net))}</strong></div>
+       <div class="muted" style="margin-top:8px">${lang === "bn" ? "লেনদেন" : "Entries"}: ${count}</div>
+       ${top.map(([c, v]) => `<div class="row"><span>${esc(catName(c))}</span><span>${money(v)} <span class="muted">(${out ? (v / out * 100).toFixed(0) : 0}%)</span></span></div>`).join("")}`;
+}
+
+function renderDebts() {
+  const open = S.debts.map(d => ({...d, rem: d.amount - (d.paid || 0)}));
+  document.getElementById("owedToMe").textContent = money(open.filter(d => d.dir === "lent").reduce((s, d) => s + Math.max(0, d.rem), 0));
+  document.getElementById("iOwe").textContent = money(open.filter(d => d.dir === "borrowed").reduce((s, d) => s + Math.max(0, d.rem), 0));
+  const box = document.getElementById("debtList");
+  if (!open.length) { box.innerHTML = `<div class="empty">${t("noDebts")}</div>`; return; }
+  box.innerHTML = open.map(d => {
+    const done = d.rem <= 0;
+    return `<div class="row" style="flex-direction:column;align-items:stretch">
+      <div class="inline" style="justify-content:space-between">
+        <div><div><strong>${esc(d.name)}</strong> <span class="muted">· ${d.dir === "lent" ? t("lent") : t("borrowed")}</span></div>
+        <div class="muted">${t("debtAmt")}: ${money(d.amount)} · ${done ? t("settled") : t("remaining") + ": " + money(d.rem)}</div></div>
+        <button class="danger small" data-del-debt="${d.id}">${t("deleteBtn")}</button>
+      </div>
+      ${done ? "" : `<div class="inline" style="margin-top:8px">
+        <input type="number" step="0.01" min="0" placeholder="${t("payAmt")}" data-pay-input="${d.id}">
+        <button class="ghost small" data-pay="${d.id}">${t("pay")}</button>
+        <button class="ghost small" data-settle="${d.id}">${t("settle")}</button>
+      </div>`}
+    </div>`;
+  }).join("");
+}
+
+function renderSettings() {
+  document.getElementById("budget").value = S.budget || "";
+  document.getElementById("accSettings").innerHTML = S.accounts.map(a =>
+    `<div class="acc"><span>${esc(a.name)}</span><span class="inline"><span class="muted">${t("openingBal")}</span><input type="number" step="0.01" data-open="${a.id}" value="${a.opening || ""}" style="width:130px"><button class="danger small" data-del-acc="${a.id}">${t("deleteBtn")}</button></span></div>`).join("") +
+    `<div class="inline" style="margin-top:10px"><button class="ghost small" id="saveOpen" type="button">${t("save")}</button></div>`;
+  document.getElementById("langEn").classList.toggle("on", lang === "en");
+  document.getElementById("langBn").classList.toggle("on", lang === "bn");
+}
+
+// ---------- Add form ----------
+function addSplitRow() {
+  const box = document.getElementById("splitRows");
+  const row = document.createElement("div");
+  row.className = "split-row";
+  row.innerHTML = `
+    <div class="inline">
+      <select class="split-cat" style="flex:1">${outCatOptions()}</select>
+      <select class="split-acc" style="flex:1">${accOptions()}</select>
+      <input class="split-amt" type="number" step="0.01" min="0" placeholder="0.00" style="width:110px">
+      ${box.children.length ? `<button type="button" class="danger small" data-rm-split>✕</button>` : ""}
+    </div>
+    <div class="inline newcat-box" hidden style="margin-top:8px">
+      <input class="newcat-name" type="text" maxlength="30" data-i18n-ph="newCatPh" placeholder="${t("newCatPh")}">
+      <button type="button" class="ghost small" data-add-cat>${t("addCat")}</button>
+    </div>`;
+  box.appendChild(row);
+  updateSplitTotal();
+}
+function refreshSplitOptions() {
+  document.querySelectorAll(".split-row").forEach(row => {
+    const cat = row.querySelector(".split-cat"), acc = row.querySelector(".split-acc");
+    const cv = cat.value, av = acc.value;
+    cat.innerHTML = outCatOptions();
+    cat.value = [...cat.options].some(o => o.value === cv) ? cv : (catList("out")[0] || NEW);
+    acc.innerHTML = accOptions();
+    acc.value = S.accounts.some(a => a.id === av) ? av : (S.accounts[0] && S.accounts[0].id);
+  });
+}
+function updateSplitTotal() {
+  const total = [...document.querySelectorAll(".split-amt")].reduce((s, i) => s + (parseFloat(i.value) || 0), 0);
+  document.getElementById("splitTotal").textContent = money(total);
+}
+
+function fillForm() {
+  const typeSel = document.getElementById("txType");
+  const cur = typeSel.value || "out";
+  typeSel.innerHTML = `<option value="out">${t("typeOut")}</option><option value="in">${t("typeIn")}</option><option value="transfer">${t("typeTr")}</option>`;
+  typeSel.value = cur;
+  const kind = typeSel.value;
+
+  // Category dropdown for money in
+  const catSel = document.getElementById("category");
+  const prev = catSel.value;
+  const keys = kind === "in" ? catList("in") : [];
+  catSel.innerHTML = keys.map(c => `<option value="${esc(c)}">${esc(catName(c))}</option>`).join("") +
+    (kind === "in" ? `<option value="${NEW}">${t("newCatOpt")}</option>` : "");
+  if (keys.includes(prev) || prev === NEW) catSel.value = prev;
+  document.getElementById("newCatRow").hidden = !(kind === "in" && catSel.value === NEW);
+
+  const accSel = document.getElementById("account"), toSel = document.getElementById("toAccount");
+  const pa = accSel.value, pt = toSel.value;
+  accSel.innerHTML = accOptions(); toSel.innerHTML = accOptions();
+  if (S.accounts.some(a => a.id === pa)) accSel.value = pa;
+  if (S.accounts.some(a => a.id === pt)) toSel.value = pt; else if (S.accounts[1]) toSel.value = S.accounts[1].id;
+
+  document.getElementById("catWrap").hidden = kind !== "in";
+  document.getElementById("amountWrap").hidden = kind === "out";
+  document.getElementById("accWrap").hidden = kind === "out";
+  document.getElementById("toWrap").hidden = kind !== "transfer";
+  document.getElementById("splitWrap").hidden = kind !== "out";
+  document.getElementById("accLabel").textContent = kind === "transfer" ? t("fromAcc") : t("account");
+
+  refreshSplitOptions();
+  if (kind === "out" && !document.querySelector("#splitRows .split-row")) addSplitRow();
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.getElementById("langEn").classList.toggle("on", lang === "en");
+  document.getElementById("langBn").classList.toggle("on", lang === "bn");
+  fillForm();
+  renderAll();
+}
+function renderAll() { renderOverview(); renderDebts(); renderSettings(); }
+
+// ---------- Actions ----------
+function setLang(l) { lang = l; localStorage.setItem(LANG_KEY, l); applyLang(); }
+document.getElementById("langEn").onclick = () => setLang("en");
+document.getElementById("langBn").onclick = () => setLang("bn");
+document.getElementById("langEn2").onclick = () => setLang("en");
+document.getElementById("langBn2").onclick = () => setLang("bn");
+
+const TABS = ["overview", "add", "debts", "settings"];
+function showTab(name) {
+  if (!TABS.includes(name)) name = "overview";
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== "tab-" + name);
+  if (name === "settings") renderSettings();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  try { if (location.hash !== "#" + b.dataset.tab) location.hash = b.dataset.tab; } catch (e) {}
+  showTab(b.dataset.tab);
+}));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+document.getElementById("txType").addEventListener("change", fillForm);
+document.getElementById("monthPick").addEventListener("change", renderLastMonth);
+document.getElementById("showPrev").addEventListener("change", e => {
+  try { localStorage.setItem("cashflow-showprev", e.target.checked ? "1" : "0"); } catch (err) {}
+  renderLastMonth();
+});
+
+document.getElementById("category").addEventListener("change", () => {
+  const isNew = document.getElementById("category").value === NEW;
+  document.getElementById("newCatRow").hidden = !isNew;
+  if (isNew) document.getElementById("newCat").focus();
+});
+
+document.getElementById("addCatBtn").addEventListener("click", () => {
+  const name = document.getElementById("newCat").value.trim();
+  if (!name) return;
+  const kind = document.getElementById("txType").value;
+  if (catList(kind).includes(name)) return alert(t("catExists"));
+  S.cats[kind].push(name);
+  save();
+  document.getElementById("newCat").value = "";
+  fillForm();
+  document.getElementById("category").value = name;
+  document.getElementById("newCatRow").hidden = true;
+});
+
+document.getElementById("addSplitBtn").addEventListener("click", () => addSplitRow());
+
+document.getElementById("splitRows").addEventListener("change", e => {
+  if (!e.target.classList.contains("split-cat")) return;
+  const row = e.target.closest(".split-row");
+  const isNew = e.target.value === NEW;
+  row.querySelector(".newcat-box").hidden = !isNew;
+  if (isNew) row.querySelector(".newcat-name").focus();
+});
+
+document.getElementById("splitRows").addEventListener("click", e => {
+  const rm = e.target.closest("[data-rm-split]");
+  if (rm) { rm.closest(".split-row").remove(); updateSplitTotal(); return; }
+  const add = e.target.closest("[data-add-cat]");
+  if (add) {
+    const row = add.closest(".split-row");
+    const name = row.querySelector(".newcat-name").value.trim();
+    if (!name) return;
+    if (catList("out").includes(name)) return alert(t("catExists"));
+    S.cats.out.push(name);
+    save();
+    refreshSplitOptions();
+    row.querySelector(".split-cat").value = name;
+    row.querySelector(".newcat-name").value = "";
+    row.querySelector(".newcat-box").hidden = true;
+  }
+});
+document.getElementById("splitRows").addEventListener("input", updateSplitTotal);
+
+document.getElementById("txForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const type = document.getElementById("txType").value;
+  const dEl = document.getElementById("date"); const rawD = dEl.value.trim(); const date = rawD ? isoFromDMY(rawD) : todayStr(); if (!date) { dEl.setCustomValidity(t("dateInvalid")); dEl.reportValidity(); return; } dEl.setCustomValidity("");
+  const note = document.getElementById("note").value.trim();
+
+  if (type === "out") {
+    const rows = [...document.querySelectorAll("#splitRows .split-row")].map(r => ({
+      category: r.querySelector(".split-cat").value,
+      account: r.querySelector(".split-acc").value,
+      amount: round2(parseFloat(r.querySelector(".split-amt").value) || 0)
+    })).filter(r => r.amount > 0);
+    if (!rows.length) return alert(t("errAmount"));
+    if (rows.some(r => r.category === NEW)) return alert(t("catNewFirst"));
+    rows.forEach((r, i) => S.tx.push({id: Date.now() + i, type: "out", amount: r.amount, date, category: r.category, note, account: r.account}));
+    document.getElementById("splitRows").innerHTML = "";
+    addSplitRow();
+  } else {
+    if (type === "in" && document.getElementById("category").value === NEW) return alert(t("catNewFirst"));
+    const amount = round2(parseFloat(document.getElementById("amount").value));
+    if (!(amount > 0)) return alert(t("errAmount"));
+    const account = document.getElementById("account").value;
+    const to = document.getElementById("toAccount").value;
+    if (type === "transfer" && account === to) return alert(t("errSame"));
+    S.tx.push({
+      id: Date.now(), type, amount, date,
+      category: type === "transfer" ? "Transfer" : document.getElementById("category").value,
+      note, account, to: type === "transfer" ? to : undefined
+    });
+    document.getElementById("amount").value = "";
+  }
+  save();
+  document.getElementById("note").value = "";
+  document.getElementById("date").value = dmy(todayStr());
+  renderAll();
+  document.querySelector('.tab[data-tab="overview"]').click();
+});
+
+document.getElementById("tab-overview").addEventListener("click", e => {
+  const b = e.target.closest("[data-del-tx]");
+  if (!b || !confirm(t("confirmDel"))) return;
+  S.tx = S.tx.filter(x => String(x.id) !== b.dataset.delTx);
+  save(); renderAll();
+});
+
+document.getElementById("debtForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("debtName").value.trim();
+  const amount = round2(parseFloat(document.getElementById("debtAmount").value));
+  if (!name || !(amount > 0)) return alert(t("debtErr"));
+  S.debts.unshift({id: String(Date.now()), name, amount, paid: 0, dir: document.getElementById("debtKind").value});
+  save();
+  document.getElementById("debtName").value = "";
+  document.getElementById("debtAmount").value = "";
+  renderDebts();
+});
+
+document.getElementById("debtList").addEventListener("click", e => {
+  const del = e.target.closest("[data-del-debt]");
+  const pay = e.target.closest("[data-pay]");
+  const settle = e.target.closest("[data-settle]");
+  if (del) {
+    if (!confirm(t("confirmDebtDel"))) return;
+    S.debts = S.debts.filter(d => d.id !== del.dataset.delDebt);
+  } else if (settle) {
+    const d = S.debts.find(x => x.id === settle.dataset.settle); if (d) d.paid = d.amount;
+  } else if (pay) {
+    const d = S.debts.find(x => x.id === pay.dataset.pay);
+    const v = parseFloat(document.querySelector(`[data-pay-input="${pay.dataset.pay}"]`).value);
+    if (d && v > 0) d.paid = Math.min(d.amount, (d.paid || 0) + v);
+  } else return;
+  save(); renderDebts(); renderOverview();
+});
+
+document.getElementById("budgetForm").addEventListener("submit", e => {
+  e.preventDefault();
+  S.budget = parseFloat(document.getElementById("budget").value) || 0;
+  save(); renderAll();
+});
+
+document.getElementById("accSettings").addEventListener("click", e => {
+  if (e.target.id === "saveOpen") {
+    document.querySelectorAll("[data-open]").forEach(inp => {
+      const a = S.accounts.find(x => x.id === inp.dataset.open);
+      if (a) a.opening = parseFloat(inp.value) || 0;
+    });
+    save(); renderAll(); return;
+  }
+  const b = e.target.closest("[data-del-acc]");
+  if (!b) return;
+  const id = b.dataset.delAcc;
+  if (S.accounts.length <= 1) return alert(t("accLast"));
+  if (S.tx.some(x => x.account === id || x.to === id)) return alert(t("accInUse"));
+  if (!confirm(t("accConfirmDel"))) return;
+  S.accounts = S.accounts.filter(a => a.id !== id);
+  save(); fillForm(); renderAll();
+});
+
+document.getElementById("accForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("newAccName").value.trim();
+  if (!name) return;
+  if (S.accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) return alert(t("accExists"));
+  S.accounts.push({id: "acc" + Date.now(), name, opening: 0});
+  save();
+  document.getElementById("newAccName").value = "";
+  fillForm(); renderAll();
+});
+
+// ---------- PIN ----------
+async function hashPin(p) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("cf1:" + p));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+const validPin = p => /^\d{4,6}$/.test(p);
+const pinMsg = (id, msg) => { document.getElementById(id).textContent = msg; };
+
+document.getElementById("pinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = document.getElementById("pinNew").value.trim();
+  if (!validPin(p)) return pinMsg("backupMsg", t("pinInvalid"));
+  localStorage.setItem(PIN_KEY, await hashPin(p));
+  document.getElementById("pinNew").value = "";
+  pinMsg("backupMsg", t("pinSaved"));
+});
+document.getElementById("pinOffForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const stored = localStorage.getItem(PIN_KEY);
+  const p = document.getElementById("pinCur").value.trim();
+  if (!stored || (await hashPin(p)) !== stored) return pinMsg("backupMsg", t("pinWrong"));
+  localStorage.removeItem(PIN_KEY);
+  document.getElementById("pinCur").value = "";
+  pinMsg("backupMsg", t("pinRemoved"));
+});
+
+function showLock() {
+  document.getElementById("lock").hidden = false;
+  document.getElementById("unlockPin").value = "";
+  document.getElementById("unlockPin").focus();
+}
+document.getElementById("lockNow").addEventListener("click", () => {
+  if (localStorage.getItem(PIN_KEY)) showLock();
+  else pinMsg("backupMsg", t("pinInvalid"));
+});
+document.getElementById("unlockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const stored = localStorage.getItem(PIN_KEY);
+  const p = document.getElementById("unlockPin").value.trim();
+  if (!stored || (await hashPin(p)) === stored) {
+    document.getElementById("lock").hidden = true;
+    document.getElementById("lockMsg").textContent = "";
+  } else {
+    document.getElementById("lockMsg").textContent = t("pinWrong");
+    document.getElementById("unlockPin").value = "";
+  }
+});
+
+// ---------- Backup & restore (same as Tuition Tracker) ----------
+function backupText() { return JSON.stringify({app:"cashflow", version:3, ...S}, null, 2); }
+document.getElementById("bkDownload").addEventListener("click", () => {
+  const data = backupText();
+  const fn = "cashflow-backup-" + todayStr() + ".json";
+  if (window.Android && Android.save(fn, data)) return pinMsg("backupMsg", t("bkSaved") + fn);
+  const ta = document.getElementById("backupText");
+  ta.hidden = false; ta.value = data; ta.select();
+  pinMsg("backupMsg", t("bkCopyHint"));
+});
+document.getElementById("bkRestore").addEventListener("click", () => document.getElementById("restoreFile").click());
+document.getElementById("restoreFile").addEventListener("change", function () {
+  const f = this.files && this.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = function () {
+    let d;
+    try { d = JSON.parse(rd.result); } catch (e) { return pinMsg("backupMsg", t("bkNotBackup")); }
+    if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.tx)) return pinMsg("backupMsg", t("bkNotBackup"));
+    S = {
+      accounts: d.accounts, tx: d.tx,
+      debts: Array.isArray(d.debts) ? d.debts : [],
+      budget: parseFloat(d.budget) || 0,
+      cats: d.cats && Array.isArray(d.cats.in) && Array.isArray(d.cats.out) ? d.cats : {in: [], out: []}
+    };
+    save(); renderAll(); fillForm();
+    pinMsg("backupMsg", t("bkRestored"));
+  };
+  rd.readAsText(f);
+  this.value = "";
+});
+let eraseArmed = false, eraseTimer = null;
+document.getElementById("eraseBtn").addEventListener("click", () => {
+  const b = document.getElementById("eraseBtn");
+  if (!eraseArmed) {
+    eraseArmed = true; b.textContent = t("eraseSure");
+    clearTimeout(eraseTimer);
+    eraseTimer = setTimeout(() => { eraseArmed = false; b.textContent = t("eraseAll"); }, 4000);
+    return;
+  }
+  eraseArmed = false; clearTimeout(eraseTimer);
+  S = {accounts: defaultAccounts(), tx: [], debts: [], budget: 0, cats: {in: [], out: []}};
+  save(); renderAll(); fillForm();
+  document.getElementById("backupText").value = "";
+  b.textContent = t("eraseAll");
+});
+
+// ---------- Daily reminder (Android app) ----------
+const REM_KEY = "cashflow-remind";
+let rem = {on: false, time: "21:00"};
+try { rem = Object.assign(rem, JSON.parse(localStorage.getItem(REM_KEY) || "{}")); } catch (e) {}
+function syncReminder() {
+  if (window.Android && Android.setCashReminder) {
+    Android.setCashReminder(JSON.stringify({on: !!rem.on, time: rem.time, title: t("remNotifTitle"), body: t("remNotifBody")}));
+  }
+}
+function renderReminder() {
+  document.getElementById("remToggle").textContent = t(rem.on ? "remOff" : "remOn");
+  document.getElementById("remTime").value = rem.time;
+  document.getElementById("remMsg").textContent = window.Android ? "" : t("remAndroidOnly");
+}
+document.getElementById("remToggle").addEventListener("click", () => {
+  if (!window.Android) return renderReminder();
+  if (!rem.on) Android.askNotify();
+  rem.on = !rem.on;
+  localStorage.setItem(REM_KEY, JSON.stringify(rem));
+  syncReminder(); renderReminder();
+  document.getElementById("remMsg").textContent = rem.on ? t("remSaved") : "";
+});
+document.getElementById("remTime").addEventListener("change", function () {
+  rem.time = this.value || "21:00";
+  localStorage.setItem(REM_KEY, JSON.stringify(rem));
+  syncReminder();
+  document.getElementById("remMsg").textContent = t("remSaved");
+});
+
+// ---------- Init ----------
+load();
+save();
+document.getElementById("showPrev").checked = localStorage.getItem("cashflow-showprev") === "1";
+document.getElementById("date").value = dmy(todayStr());
+document.getElementById("backupText").value = "";
+applyLang();
+syncReminder();
+renderReminder();
+showTab(location.hash.slice(1) || "overview");
+</script>
+</body>
+</html>

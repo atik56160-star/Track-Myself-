@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tuition & Cash Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0c1222;--card:#151d36;--line:#26305a;--text:#e8ecf7;--muted:#8d99b8;--faint:#56627f;--segOn:#e8ecf7;--segOnText:#0c1222;color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"DM Sans","Noto Sans Bengali",system-ui,sans-serif}
+  body{min-height:100vh;max-width:440px;margin:0 auto;padding:20px 20px 32px;display:flex;flex-direction:column}
+  .top{display:flex;justify-content:flex-end}
+  .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .seg button{background:transparent;border:0;color:var(--muted);font-family:inherit;font-weight:500;font-size:13px;padding:7px 14px;border-radius:999px;cursor:pointer}
+  .seg button.on{background:var(--segOn);color:var(--segOnText)}
+  .hero{text-align:center;margin:28px 0 24px}
+  .logo{width:60px;height:60px;border-radius:18px;margin:0 auto 16px;background:linear-gradient(135deg,#f472b6,#34d399);display:flex;align-items:center;justify-content:center}
+  .logo svg{width:30px;height:30px;stroke:#0c1222;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  h1{font-size:22px;font-weight:600;margin:0 0 6px}
+  .sub{margin:0;color:var(--muted);font-size:14px}
+  .cards{display:flex;flex-direction:column;gap:12px}
+  a.card{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;transition:background .15s}
+  a.card:active{filter:brightness(.97)}
+  .ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}
+  .ic svg{width:24px;height:24px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .t .ic{background:rgba(244,114,182,.14)} .t .ic svg{stroke:#f472b6}
+  .c .ic{background:rgba(52,211,153,.14)} .c .ic svg{stroke:#34d399}
+  .txt{flex:1;min-width:0}
+  .title{font-size:17px;font-weight:600;margin-bottom:3px}
+  .desc{font-size:13px;color:var(--muted);line-height:1.45}
+  .chev{color:var(--faint);flex:none}
+  .chev svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .panel{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .panel h2{font-size:15px;font-weight:600;margin:0 0 6px}
+  .note{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.45}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .lbl{font-size:13px;color:var(--muted);margin-top:12px;display:block}
+  input.pin{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px}
+  button.btn{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-family:inherit;font-size:14px;cursor:pointer}
+  button.btn.warn{color:#f87171}
+  .msg{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}
+  .foot{margin-top:auto;padding-top:24px;text-align:center;color:var(--faint);font-size:12px}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="bn">বাংলা</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M16 13h2"/><path d="M3 7l12-3v3"/></svg>
+    </div>
+    <h1 data-k="head"></h1>
+    <p class="sub" data-k="sub"></p>
+  </div>
+
+  <div class="cards">
+    <a class="card t" href="tuition.html">
+      <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>
+      <div class="txt"><div class="title" data-k="tTitle"></div><div class="desc" data-k="tDesc"></div></div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card c" href="cashflow.html">
+      <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M16 13h2"/><path d="M3 7l12-3v3"/></svg></div>
+      <div class="txt"><div class="title" data-k="cTitle"></div><div class="desc" data-k="cDesc"></div></div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+    </a>
+  </div>
+
+  <div class="foot" data-k="foot"></div>
+
+<script>
+var L=localStorage.getItem('app-lang')||'bn';
+var PIN_KEY='app-pin', UNL='app-unlocked', APP_KEY='app-appearance';
+var T={
+ en:{head:"Choose a section",sub:"Each section keeps its own data",tTitle:"Tuition Tracker",tDesc:"Students, fees, class reminders",cTitle:"Cash Flow",cDesc:"Income, expenses, accounts, budget, debts",foot:"Developed by Atik · Version 2.1",appear:"Appearance",themeLbl:"Theme",fontLbl:"Font",dark:"Dark",white:"White",modern:"Modern",elegant:"Elegant",friendly:"Friendly",pinTitle:"PIN lock",pinNote:"Locks the whole app: this page, Tuition Tracker and Cash Flow.",setPin:"Set PIN",lockNow:"Lock now",removePin:"Remove PIN",lockedTitle:"Locked",unlock:"Unlock",pinNew:"New PIN (4–6 digits)",pinCur:"Current PIN",pinEnter:"Enter PIN",pinInvalid:"Use 4 to 6 digits.",pinSaved:"PIN saved.",pinRemoved:"PIN removed.",pinWrong:"That PIN is wrong."},
+ bn:{head:"কোন অংশ খুলবেন?",sub:"প্রতিটি অংশের data আলাদা থাকে",tTitle:"টিউশন ট্র্যাকার",tDesc:"ছাত্র-ছাত্রী, টিউশন ফি, ক্লাস রিমাইন্ডার",cTitle:"ক্যাশ ফ্লো",cDesc:"আয়-ব্যয়, অ্যাকাউন্ট, বাজেট, ঋণ",foot:"Developed by Atik · ভার্সন 2.1",appear:"চেহারা",themeLbl:"থিম",fontLbl:"ফন্ট",dark:"গাঢ়",white:"সাদা",modern:"আধুনিক",elegant:"মার্জিত",friendly:"বন্ধুসুলভ",pinTitle:"PIN লক",pinNote:"পুরো অ্যাপ লক করে: এই পেজ, টিউশন ট্র্যাকার ও ক্যাশ ফ্লো।",setPin:"PIN সেট করুন",lockNow:"এখনই লক করুন",removePin:"PIN সরান",lockedTitle:"লক করা আছে",unlock:"খুলুন",pinNew:"নতুন PIN (৪–৬ সংখ্যা)",pinCur:"বর্তমান PIN",pinEnter:"PIN দিন",pinInvalid:"৪ থেকে ৬ সংখ্যা লিখুন।",pinSaved:"PIN সেভ হয়েছে।",pinRemoved:"PIN সরানো হয়েছে।",pinWrong:"PIN ভুল।"}
+};
+function tx(k){return (T[L]&&T[L][k])||T.en[k]||k}
+function msg(id,m){document.getElementById(id).textContent=m}
+function apply(){
+  document.documentElement.lang=L;
+  document.title=L==='bn'?'টিউশন ও ক্যাশ ফ্লো':'Tuition & Cash Flow';
+  document.querySelectorAll('[data-k]').forEach(function(e){e.textContent=tx(e.getAttribute('data-k'))});
+  document.querySelectorAll('[data-kp]').forEach(function(e){e.placeholder=tx(e.getAttribute('data-kp'))});
+  document.querySelectorAll('[data-lang]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-lang')===L)});
+}
+document.querySelectorAll('[data-lang]').forEach(function(b){
+  b.addEventListener('click',function(){L=b.getAttribute('data-lang');localStorage.setItem('app-lang',L);apply()});
+});
+localStorage.removeItem('app-appearance');
+apply();
+localStorage.removeItem('app-pin');
+sessionStorage.removeItem('app-unlocked');
+</script>
+</body>
+</html>
